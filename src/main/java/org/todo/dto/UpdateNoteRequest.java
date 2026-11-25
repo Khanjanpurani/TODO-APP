@@ -2,16 +2,19 @@ package org.todo.dto;
 
 import jakarta.validation.constraints.NotBlank;
 
-public class NoteRequest {
+public class UpdateNoteRequest {
 
-    @NotBlank(message = "Title is required")
     private String title;
-
-    @NotBlank(message = "Content is required")
     private String content;
     private String emoji;
 
-    public NoteRequest() {
+    public UpdateNoteRequest() {
+    }
+
+    public UpdateNoteRequest(String title, String content, String emoji) {
+        this.title = title;
+        this.content = content;
+        this.emoji = emoji;
     }
 
     public String getTitle() {

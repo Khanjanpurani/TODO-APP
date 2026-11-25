@@ -1,15 +1,16 @@
 package org.todo.controller;
 
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.todo.dto.NoteRequest;
-import org.todo.exception.NoteNotFoundException;
+import org.todo.dto.AttachmentResponse;
+import org.todo.dto.CreateNoteRequest;
+import org.todo.dto.NoteResponse;
+import org.todo.dto.UpdateNoteRequest;
 import org.todo.pojos.Attachment;
 import org.todo.pojos.Note;
 import org.todo.service.NoteService;
@@ -21,12 +22,20 @@ import java.util.List;
 @RestController
 public class NotesController {
 
+    private final NoteService noteService;
+    private final StorageService storageService;
+
+    public NotesController(NoteService noteService, StorageService storageService) {
+        this.noteService = noteService;
+        this.storageService = storageService;
+    }
+
 //    @Autowired
 //     NoteRepository noteRepository;
-    @Autowired
-    NoteService noteService;//This is field injection
-    @Autowired
-    StorageService storageService;
+    //@Autowired
+    //NoteService noteService;//This is field injection
+  //  @Autowired
+    //StorageService storageService;
 //    private List<Note> notes;
 //    private int noteID=0;
 
@@ -35,37 +44,37 @@ public class NotesController {
 
     //ADDING A NOTE
     @RequestMapping(value = "/notes", method = {RequestMethod.POST})
-    ResponseEntity<String> addNotes(@Valid @RequestBody NoteRequest request) {
+    ResponseEntity<String> addNotes(@Valid @RequestBody CreateNoteRequest request) {
         noteService.addNote(request.getTitle(), request.getContent(), request.getEmoji());
         return ResponseEntity
-                .status(HttpStatus.OK)
+                .status(HttpStatus.CREATED)
                 .body("note added successfully");
     }
 
     //REMOVING A NOTE
-    @RequestMapping(value = "/notes/{id}",method = {RequestMethod.DELETE})
+    @DeleteMapping(value = "/notes/{id}")
     ResponseEntity<String> removeNotes(@PathVariable("id") int noteID ){
-        if (!noteService.doesNoteExist(noteID)) {
-            throw new NoteNotFoundException(noteID);
-        }
+//        if (!noteService.doesNoteExist(noteID)) {
+//            throw new NoteNotFoundException(noteID);
+//        }
         noteService.deleteNote(noteID);
         return ResponseEntity.status(HttpStatus.OK).body("note removed successfully");
     }
 
     //VIEWING ALL NOTES
-    @RequestMapping(value = "/notes",method = RequestMethod.GET)
-    ResponseEntity<?> showNotes(){
-
-        if(noteService.doesAnyNoteExist()){
-            return ResponseEntity.status(HttpStatus.OK).body(noteService.convertToResponseList(noteService.getAllNotes()));
-        }else {
-            return ResponseEntity.status(HttpStatus.OK).body("NO notes Present");
-        }
+    @GetMapping(value = "/notes")
+    ResponseEntity<List<NoteResponse>> showNotes(){
+        List<NoteResponse>noteResponses = noteService.convertToResponseList(noteService.getAllNotes());
+        //if(noteService.doesAnyNoteExist()){
+            return ResponseEntity.status(HttpStatus.OK).body(noteResponses);
+//        }else {
+//            return ResponseEntity.status(HttpStatus.OK).body("NO notes Present");
+//        }
     }
 
     //VIEWING A NOTE
-    @RequestMapping(value = "/notes/{id}",method = RequestMethod.GET)
-    ResponseEntity<?> showANote(@PathVariable("id") int noteID){
+    @GetMapping(value = "/notes/{id}")
+    ResponseEntity<NoteResponse> showANote(@PathVariable("id") int noteID){
 
         Note note = noteService.getNoteById(noteID);
 
@@ -75,9 +84,8 @@ public class NotesController {
     }
 
     //EDITING A NOTE
-    @RequestMapping(value = "/notes/{id}",method = {RequestMethod.PUT})
-    ResponseEntity<String> editNote( @PathVariable("id") int noteID,
-                                     @RequestBody NoteRequest request) {
+    @PutMapping(value = "/notes/{id}")
+        ResponseEntity<String> editNote( @PathVariable("id") int noteID, @RequestBody UpdateNoteRequest request) {
 
         Note toUpdateNote = noteService.getNoteById(noteID);
 
@@ -88,7 +96,7 @@ public class NotesController {
         return ResponseEntity.status(HttpStatus.OK).body("Note edited successfully");
     }
 
-    @RequestMapping(value = "/notes/{id}/pin", method = RequestMethod.PATCH)
+    @PatchMapping(value = "/notes/{id}/pin")
     ResponseEntity<String> togglePin(@PathVariable("id") int noteID) {
 
         noteService.togglePin(noteID);
@@ -98,8 +106,8 @@ public class NotesController {
                 .body("Note pin status updated successfully");
     }
 
-    @GetMapping(value = {"notes/search"})
-    ResponseEntity<?>searchNotes(@RequestParam ("keyword") String keyword){
+    @GetMapping(value = "/notes/search")
+    ResponseEntity<List<NoteResponse>>searchNotes(@RequestParam ("keyword") String keyword){
         List<Note> notes = noteService.searchNotes(keyword);
         return ResponseEntity
                 .status(HttpStatus.OK)
@@ -109,20 +117,17 @@ public class NotesController {
     //FILE UPLOAD
     @PostMapping("/notes/{id}/attachments")
     ResponseEntity<String> uploadFile(@PathVariable("id") int noteID, @RequestParam("file") MultipartFile file) {
-
         Note note = noteService.getNoteById(noteID);
-
         storageService.store(file, note);
-
         return ResponseEntity
-                .status(HttpStatus.OK)
+                .status(HttpStatus.CREATED)
                 .body("File uploaded successfully");
     }
 
     //List All attachments of the Note
     //TODO THIS ENDPOINT SENDS FILE DATA AS WELL IN RESPONSE REMOVE THAT SEND ONLY METADATA
     @GetMapping("/notes/{id}/attachments")
-    ResponseEntity<?> getAttachments(@PathVariable("id") int noteID) {
+    ResponseEntity<List<AttachmentResponse>> getAttachments(@PathVariable("id") int noteID) {
 
         Note note = noteService.getNoteById(noteID);
 

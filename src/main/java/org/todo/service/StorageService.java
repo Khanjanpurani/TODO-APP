@@ -3,23 +3,20 @@ package org.todo.service;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.todo.dto.AttachmentResponse;
-import org.todo.dto.NoteResponse;
 import org.todo.exception.AttachmentNotFoundException;
-import org.todo.exception.FileEmptyException;
 import org.todo.exception.FileStorageException;
 import org.todo.pojos.Attachment;
 import org.todo.pojos.Note;
 import org.todo.repository.AttachmentRepository;
 
-import java.io.IOException;
 import java.util.List;
 
 @Service
 public class StorageService {
 
 
-    AttachmentRepository attachmentRepository;
-    FileValidator fileValidator;
+    private final AttachmentRepository attachmentRepository;
+    private final FileValidator fileValidator;
 
 
     public StorageService(AttachmentRepository attachmentRepository,
@@ -43,18 +40,14 @@ public class StorageService {
         attachmentRepository.save(attachment);
     }
 
-    public Attachment getAttachmentById(int id) {
-        return attachmentRepository.findById(id)
-                .orElseThrow(AttachmentNotFoundException::new);
-    }
-
-    public List<Attachment> getAllAttachmentByNote(Note note){
-        return attachmentRepository.findByNote(note);
+    public List<AttachmentResponse> getAllAttachmentByNote(Note note){
+        return convertToResponse(attachmentRepository.findByNote(note));
     }
 
 
-    private AttachmentResponse convertToResponse(Attachment attachment) {
-        return new AttachmentResponse(attachment.getId(),attachment.getOriginalFileName(),attachment.getContentType(),attachment.getFileSize());
+    private List<AttachmentResponse> convertToResponse(List<Attachment> attachments) {
+
+        return attachments.stream().map(attachment -> new AttachmentResponse(attachment.getId(),attachment.getOriginalFileName(),attachment.getContentType(),attachment.getFileSize())).toList();
     }
 
     public Attachment getAttachment(Note note, int attachmentID) {

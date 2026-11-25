@@ -4,6 +4,7 @@ package org.todo.service;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.todo.dto.LoginRequest;
 import org.todo.dto.RegisterRequest;
 import org.todo.exception.EmailAlreadyExistsException;
 import org.todo.pojos.Account;
@@ -23,13 +24,17 @@ public class AccountService {
     private final VerificationTokenRepository verificationTokenRepository;
     private final TokenService tokenService;
     private final EmailService emailService;
+    private final JwtService jwtService;
+    private final PasswordResetService passwordResetService;
 
-    public  AccountService(AccountRepository accountRepository, PasswordEncoder passwordEncoder, VerificationTokenRepository verificationTokenRepository, TokenService tokenService, EmailService emailService){
+    public  AccountService(AccountRepository accountRepository, PasswordEncoder passwordEncoder, VerificationTokenRepository verificationTokenRepository, TokenService tokenService, EmailService emailService, JwtService jwtService, PasswordResetService passwordResetService){
         this.accountRepository = accountRepository;
         this.passwordEncoder = passwordEncoder;
         this.verificationTokenRepository = verificationTokenRepository;
         this.tokenService = tokenService;
         this.emailService = emailService;
+        this.jwtService = jwtService;
+        this.passwordResetService = passwordResetService;
     }
 
     public void register(RegisterRequest request) {
@@ -111,4 +116,39 @@ public class AccountService {
         emailService.sendVerificationEmail(account.getEmail(), account.getName(), token);
     }
 
+    public String login(LoginRequest request) {
+
+        Account account = accountRepository
+                .findByEmail(request.getEmail())
+                .orElseThrow(() ->
+                        new RuntimeException("Invalid email or password"));
+
+        if (!account.isEmailVerified()) {
+            throw new RuntimeException("Please verify your email first");
+        }
+
+        if (!passwordEncoder.matches(
+                request.getPassword(),
+                account.getPasswordHash())) {
+            throw new RuntimeException("Invalid email or password");
+        }
+        return jwtService.generateToken(
+                String.valueOf(account.getId())
+        );
+    }
+
+    public void forgotPassword(String email) {
+        Optional<Account> accountOptional =
+                accountRepository.findByEmail(email);
+
+        if (accountOptional.isEmpty()) {
+            return;
+        }
+
+        Account account = accountOptional.get();
+
+        String token = passwordResetService.createResetToken(account);
+
+        emailService.sendPasswordResetEmail(account.getEmail(), token);
+    }
 }
