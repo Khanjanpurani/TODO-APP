@@ -37,6 +37,7 @@ public class AccountService {
         this.passwordResetService = passwordResetService;
     }
 
+    @Transactional
     public void register(RegisterRequest request) {
 
         if (accountRepository.findByEmail(request.getEmail()).isPresent()) {

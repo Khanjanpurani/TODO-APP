@@ -20,6 +20,7 @@ public class GlobalExceptionHandler {
     }
 
     // Handles validation failures from @Valid
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleValidation(
             MethodArgumentNotValidException exception) {
@@ -35,10 +36,20 @@ public class GlobalExceptionHandler {
                         )
                 );
 
+        exception.getBindingResult()
+                .getGlobalErrors()
+                .forEach(globalError ->
+                        errors.put(
+                                "request",
+                                globalError.getDefaultMessage()
+                        )
+                );
+
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(errors);
     }
+
 
     @ExceptionHandler(FileStorageException.class)
     public ResponseEntity<Map<String, String>> handleFileStorage(

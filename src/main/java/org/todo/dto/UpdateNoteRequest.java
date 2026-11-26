@@ -1,6 +1,8 @@
+
 package org.todo.dto;
 
-import jakarta.validation.constraints.NotBlank;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.AssertTrue;
 
 public class UpdateNoteRequest {
 
@@ -39,5 +41,17 @@ public class UpdateNoteRequest {
 
     public void setEmoji(String emoji) {
         this.emoji = emoji;
+    }
+
+    @AssertTrue(message = "Title must not be blank when provided")
+    @JsonIgnore
+    public boolean isTitleValid() {
+        return title == null || !title.isBlank();
+    }
+
+    @AssertTrue(message = "Content must not be blank when provided")
+    @JsonIgnore
+    public boolean isContentValid() {
+        return content == null || !content.isBlank();
     }
 }

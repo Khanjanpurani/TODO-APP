@@ -84,8 +84,8 @@ public class NotesController {
     }
 
     //EDITING A NOTE
-    @PutMapping(value = "/notes/{id}")
-        ResponseEntity<String> editNote( @PathVariable("id") int noteID, @RequestBody UpdateNoteRequest request) {
+    @PatchMapping(value = "/notes/{id}")
+        ResponseEntity<String> editNote( @PathVariable("id") int noteID,@Valid @RequestBody UpdateNoteRequest request) {
 
         Note toUpdateNote = noteService.getNoteById(noteID);
 

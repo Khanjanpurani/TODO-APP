@@ -19,6 +19,10 @@
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+          <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+          <java.version>24</java.version>
+
   </properties>
 
   <dependencies>
@@ -106,6 +110,11 @@
           <groupId>org.springframework.boot</groupId>
           <artifactId>spring-boot-starter-security</artifactId>
       </dependency>
-
+      <!-- SPRING TESTING -->
+      <dependency>
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-starter-webmvc-test</artifactId>
+          <scope>test</scope>
+      </dependency>
   </dependencies>
 </project>
